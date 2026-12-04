@@ -1,0 +1,18 @@
+# DAG checkit_surveillance (vérification horaire) et compte Airflow en lecture seule
+# Relevé du 04/12/2026 14:30
+
+>>> Runs du DAG checkit_surveillance (état)
+run_id state
+manual__2026-12-04T13:10:32.444234+00:00 success
+scheduled__2026-12-04T13:00:00+00:00 success
+
+>>> Sortie de la tâche verifie_pipeline (airflow/logs/dag_id=checkit_surveillance/run_id=scheduled__2026-12-04T13:00:00+00:00/task_id=verifie_pipeline/attempt=1.log)
+Âge des dernières données chargées : 0.6 h -> ok
+Runs réussis (7 derniers jours) : 100.0 % -> ok
+Espace disque occupé : 0.82 Go -> ok
+
+>>> Compte Airflow « tableau_de_bord » (rôle Viewer) : lecture autorisée, actions refusées
+POST  /auth/token                       -> 201
+GET   /api/v2/dags/checkit_etl/dagRuns  -> 200 (lire l'historique)
+POST  /api/v2/dags/checkit_etl/dagRuns  -> 403 (déclencher un run)
+PATCH /api/v2/dags/checkit_etl          -> 403 (mettre en pause)

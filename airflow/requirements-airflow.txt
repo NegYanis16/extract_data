@@ -1,0 +1,10 @@
+# Dépendances du projet installées DANS l'image Airflow (en plus de celles d'Airflow).
+# Seules les bibliothèques utilisées par app/ sont listées : pas de pytest ni de Jupyter.
+# pandas, requests, SQLAlchemy et psycopg2 sont déjà fournis par l'image officielle.
+feedparser>=6.0
+beautifulsoup4>=4.12
+lxml>=5.0
+Pillow>=11.0
+pyarrow>=15.0
+python-dotenv>=1.0
+PyYAML>=6.0

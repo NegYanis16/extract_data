@@ -1,0 +1,77 @@
+# =============================================================================
+# Configuration du pipeline d'extraction CheckIt.AI
+# -----------------------------------------------------------------------------
+# Tous les paramètres modifiables sont ici : on ne touche pas au code pour
+# ajouter un flux RSS, changer une limite ou désactiver une source.
+# Les secrets (clé API) ne sont PAS ici : ils sont dans le fichier .env
+# =============================================================================
+
+general:
+  # On s'identifie honnêtement auprès des serveurs (bonne pratique de scraping)
+  user_agent: "CheckItAI-FakeNewsResearch/0.1 (projet pedagogique; extraction de donnees)"
+  timeout: 15                  # secondes avant d'abandonner une requête
+  max_retries: 3               # nouvelles tentatives sur erreur 429 / 5xx / réseau
+  backoff_factor: 2            # délai croissant entre tentatives : 2s, 4s, 8s…
+  pause_between_requests: 1.0  # pause minimale (s) entre 2 requêtes vers un même domaine
+  # Exceptions : les CDN d'images (réseaux de diffusion conçus pour un trafic massif)
+  # supportent sans difficulté plusieurs requêtes par seconde. La pause d'1 s reste
+  # appliquée aux sites de presse et aux pages HTML. Le domaine est comparé par suffixe.
+  domain_pauses:
+    redd.it: 0.2               # external-preview.redd.it, preview.redd.it, i.redd.it
+    imgur.com: 0.2             # i.imgur.com
+  check_images: true           # valider chaque lien d'image (HTTP, type, format)
+
+paths:                         # chemins relatifs à la racine du projet
+  raw_dir: data/raw
+  source_dir: data/source
+  log_dir: logs
+
+logging:
+  level: INFO                  # DEBUG pour plus de détails
+
+sources:
+  # ---------------------------------------------------------------------------
+  # Source 1 : Fakeddit (dataset téléchargé manuellement)
+  # ---------------------------------------------------------------------------
+  fakeddit:
+    enabled: true
+    directory: fakeddit        # sous-dossier de paths.source_dir
+    files:
+      - multimodal_test_public.tsv
+    limit: 1000                # nombre de publications extraites par exécution
+    chunksize: 50000           # lecture du TSV par morceaux (fichiers volumineux)
+    random_seed: 42            # échantillon reproductible
+
+  # ---------------------------------------------------------------------------
+  # Source 2 : Google Fact Check Tools API
+  # ---------------------------------------------------------------------------
+  factcheck:
+    enabled: true
+    api_url: "https://factchecktools.googleapis.com/v1alpha1/claims:search"
+    api_key_env: GOOGLE_FACTCHECK_API_KEY   # nom de la variable dans .env
+    page_size: 100             # maximum testé en phase 1
+    max_pages: 1               # pages par fact-checker et par exécution
+    max_age_days: null         # null = pas de filtre d'ancienneté
+    fetch_og_image: true       # récupérer l'image via la balise og:image
+    # Images "par défaut" des sites (identiques pour de nombreuses pages) -> marquées image_generique
+    generic_image_patterns:
+      - "lemde.fr/medias/img/social-network/default"   # Le Monde : visuel réseaux sociaux par défaut
+      - "fullfact.org/static/img/"                      # Full Fact : visuels d'illustration du site
+    publishers:
+      - { site: factuel.afp.com,   language: fr }
+      - { site: lemonde.fr,        language: fr }
+      - { site: liberation.fr,     language: fr }
+      - { site: factcheck.afp.com, language: en }
+      - { site: politifact.com,    language: en }
+      - { site: snopes.com,        language: en }
+      - { site: fullfact.org,      language: en }
+
+  # ---------------------------------------------------------------------------
+  # Source 3 : flux RSS de médias officiels
+  # ---------------------------------------------------------------------------
+  rss:
+    enabled: true
+    feeds:
+      - { name: lemonde,    url: "https://www.lemonde.fr/rss/une.xml",            language: fr }
+      - { name: franceinfo, url: "https://www.francetvinfo.fr/titres.rss",        language: fr }
+      - { name: bbc,        url: "https://feeds.bbci.co.uk/news/world/rss.xml",   language: en }

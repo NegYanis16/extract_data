@@ -1,0 +1,67 @@
+# État de la base CheckIt après les 2 runs du DAG (connexion administrateur)
+
+## Historique des chargements (table chargement)
+ id |                run_id                | statut | nb_lignes_lues | nb_inserees | nb_mises_a_jour | duree_s 
+----+--------------------------------------+--------+----------------+-------------+-----------------+---------
+  9 | scheduled__2026-11-20T00:00:00+00:00 | succes |           3069 |        3069 |               0 |    14.1
+ 10 | manuel__verification_idempotence     | succes |           4031 |         962 |            3069 |     2.0
+(2 rows)
+
+## Volumes par table
+          table_          | count 
+--------------------------+-------
+ source_donnees           |     3
+ verificateur             |    11
+ editeur                  |    11
+ publication              |  4031
+ verdict                  |  3874
+ image                    |  3504
+ vue dataset_entrainement |  3075
+ vue violations_regles    |     0
+(8 rows)
+
+## Absence de doublons
+ publications | id_distincts | url_distinctes 
+--------------+--------------+----------------
+         4031 |         4031 |           4031
+(1 row)
+
+## Données personnelles : ce qui est stocké (chiffré)
+             id             |           auteur_chiffre            
+----------------------------+-------------------------------------
+ factcheck_0056d87d2c108619 | c30d04070302de8ff064e8c0e7f366d2...
+ factcheck_00abc355c79c7a5d | c30d04070302db492a608040411f7fd2...
+ factcheck_01e2ea818cd69b74 | c30d04070302aea346ddddc9afb366d2...
+(3 rows)
+
+## Rôles et droits
+    rolname    | connexion | superutilisateur | limite_connexions 
+---------------+-----------+------------------+-------------------
+ checkit_owner | f         | f                |                -1
+ etl_writer    | t         | f                |                10
+ ml_reader     | t         | f                |                 5
+(3 rows)
+
+  grantee   |      table_name      |         droits         
+------------+----------------------+------------------------
+ etl_writer | chargement           | INSERT, SELECT, UPDATE
+ etl_writer | dataset_entrainement | SELECT
+ etl_writer | dataset_inference    | SELECT
+ etl_writer | editeur              | INSERT, SELECT, UPDATE
+ etl_writer | image                | INSERT, SELECT, UPDATE
+ etl_writer | publication          | INSERT, SELECT, UPDATE
+ etl_writer | source_donnees       | INSERT, SELECT, UPDATE
+ etl_writer | verdict              | INSERT, SELECT, UPDATE
+ etl_writer | verificateur         | INSERT, SELECT, UPDATE
+ etl_writer | violations_regles    | SELECT
+ ml_reader  | dataset_entrainement | SELECT
+ ml_reader  | dataset_inference    | SELECT
+(12 rows)
+
+## Méthode de stockage des mots de passe (début du hachage uniquement)
+  rolname   | mot_de_passe_stocke 
+------------+---------------------
+ etl_writer | SCRAM-SHA-256$...
+ ml_reader  | SCRAM-SHA-256$...
+(2 rows)
+

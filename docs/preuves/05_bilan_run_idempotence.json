@@ -1,0 +1,110 @@
+{
+  "run_id": "manuel__verification_idempotence",
+  "date": "2026-11-20T13:55:50",
+  "extraction": [
+    {
+      "source": "fakeddit",
+      "duree_s": 188.5,
+      "erreurs": 0,
+      "nouveaux": 1000,
+      "invalides": 0,
+      "recuperes": 1000,
+      "deja_connus": 0,
+      "statuts_images": {
+        "ok": 937,
+        "http_404": 37,
+        "http_503": 1,
+        "pas_une_image": 2,
+        "image_supprimee": 22,
+        "erreur_reseau:SSLError": 1
+      }
+    },
+    {
+      "source": "factcheck",
+      "duree_s": 6.2,
+      "erreurs": 0,
+      "nouveaux": 0,
+      "invalides": 0,
+      "recuperes": 705,
+      "deja_connus": 705,
+      "statuts_images": {}
+    },
+    {
+      "source": "rss",
+      "duree_s": 3.5,
+      "erreurs": 0,
+      "nouveaux": 5,
+      "invalides": 0,
+      "recuperes": 82,
+      "deja_connus": 77,
+      "statuts_images": {
+        "ok": 5
+      }
+    }
+  ],
+  "transformation": {
+    "lecture": 4158,
+    "nettoyage": 4031,
+    "labels": 4031,
+    "images": 4031,
+    "colonnes": 4031
+  },
+  "controles_qualite": {
+    "total": 14,
+    "reussis": 14
+  },
+  "export": {
+    "rapport": "logs/transform_runs/transform_2026-11-20_13-55-47.json",
+    "fichiers": [
+      "data/processed/publications.parquet",
+      "data/processed/publications.csv"
+    ],
+    "publications": 4031
+  },
+  "chargement": {
+    "tables": {
+      "image": {
+        "inserees": 956,
+        "mises_a_jour": 2548
+      },
+      "editeur": {
+        "inserees": 0,
+        "mises_a_jour": 11
+      },
+      "verdict": {
+        "inserees": 957,
+        "mises_a_jour": 2917
+      },
+      "publication": {
+        "inserees": 962,
+        "mises_a_jour": 3069
+      },
+      "verificateur": {
+        "inserees": 0,
+        "mises_a_jour": 11
+      },
+      "source_donnees": {
+        "inserees": 0,
+        "mises_a_jour": 3
+      }
+    },
+    "chargement_id": 10,
+    "lignes_par_table": {
+      "images": 3504,
+      "sources": 3,
+      "editeurs": 11,
+      "verdicts": 3874,
+      "publications": 4031,
+      "verificateurs": 11
+    }
+  },
+  "verification": {
+    "publications_attendues": 4031,
+    "publications_manquantes": 0,
+    "violations_regles": {},
+    "auteurs_non_chiffres": 0,
+    "publications_en_base": 4031,
+    "entrainement_multimodal": 3075,
+    "lignes_vue_dataset_entrainement": 3075
+  }
+}

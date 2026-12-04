@@ -1,0 +1,119 @@
+# =============================================================================
+# Configuration du pipeline de transformation (run_transformation.py)
+# -----------------------------------------------------------------------------
+# Chaque paramètre est justifié par une observation du notebook
+# notebooks/03_exploration_transformation.ipynb (numéro de section entre crochets).
+# =============================================================================
+
+paths:                                 # relatifs à la racine du projet
+  raw_dir: data/raw                    # entrée : sortie de l'extraction (jamais modifiée)
+  processed_dir: data/processed        # sortie : jeu de données transformé
+  images_dir: data/images              # images téléchargées (option --download-images)
+  label_mapping: config/label_mapping.yaml
+  reports_dir: logs/transform_runs     # rapports de transformation (JSON)
+
+# -----------------------------------------------------------------------------
+# 1. LECTURE
+# -----------------------------------------------------------------------------
+reading:
+  # Champs obligatoires du contrat Publication (étape 2) : une ligne sans eux est rejetée
+  required_fields: [id, source, source_type, title, image_status, collected_at]
+
+# -----------------------------------------------------------------------------
+# 2. NETTOYAGE
+# -----------------------------------------------------------------------------
+cleaning:
+  # Titres sans aucun sens, répétés pour des publications différentes [4] -> ligne supprimée
+  placeholder_titles:
+    - cutouts
+    - other discussions
+    - available here
+    - this
+    - nsfw
+    - imgur
+    - here
+  # Titres courts : CONSERVÉS (85 % accompagnent des images retouchées [4]) mais signalés
+  short_title_max_words: 2
+
+# -----------------------------------------------------------------------------
+# 3. DÉDOUBLONNAGE
+# -----------------------------------------------------------------------------
+deduplication:
+  # Une même affirmation vérifiée sur plusieurs pages (Full Fact) [5]
+  # -> doublons sur le titre normalisé, uniquement pour ces types de source
+  by_title_source_types: [api]
+  keep: most_recent                    # on garde la vérification la plus récente
+
+# -----------------------------------------------------------------------------
+# 4. IMAGES ET ASSOCIATION TEXTE-IMAGE
+# -----------------------------------------------------------------------------
+images:
+  min_size_px: 100                     # largeur ET hauteur minimales [7]
+  max_publications_per_image: 3        # au-delà, image considérée comme générique [7]
+  # Utilisé seulement avec l'option --download-images
+  download:
+    allowed_formats: [JPEG, PNG, WEBP, GIF]
+    max_size_mb: 10
+
+# -----------------------------------------------------------------------------
+# 4 bis. GÉNÉRATION DE COLONNES
+# -----------------------------------------------------------------------------
+features:
+  # texte_modele = texte donné au modèle NLP (titre + texte).
+  # FUITE DE DONNÉES : pour Fact Check, `texte` est le titre de l'article de vérification
+  # ("Non, l'État ne va pas...") : il contient la RÉPONSE. Le donner au modèle lui apprendrait
+  # à lire le verdict au lieu de détecter la désinformation -> seul le titre (l'affirmation) est gardé.
+  model_text_exclude_text_for_sources: [factcheck]
+  # Label numérique : la classe à DÉTECTER (faux) vaut 1, convention habituelle en détection
+  positive_label: faux
+
+# -----------------------------------------------------------------------------
+# 5. RENOMMAGE : noms techniques de l'extraction -> noms explicites (français)
+# Les champs de `extra` sont d'abord aplatis, puis renommés.
+# -----------------------------------------------------------------------------
+rename:
+  source_type: type_source
+  domain: domaine
+  title: titre
+  text: texte
+  language: langue
+  author: auteur
+  published_at: date_publication
+  collected_at: date_collecte
+  image_status: statut_image
+  image_width: image_largeur
+  image_height: image_hauteur
+  label_raw: verdict_original
+  label_source: origine_label
+  # champs aplatis depuis extra
+  claimant: auteur_affirmation
+  claim_date: date_affirmation
+  publisher_name: verificateur
+  num_comments: nb_commentaires
+  upvote_ratio: ratio_votes
+  feed: flux
+
+# Colonnes de l'extraction non reprises (redondantes ou internes à l'extraction)
+drop_columns:
+  - has_image               # recalculé plus finement (est_multimodale)
+  - extra                   # aplati
+  - clean_title             # version minuscule sans ponctuation de Fakeddit, redondante avec titre
+  - dataset_file
+  - linked_submission_id
+  - label_2_way             # remplacés par les 3 colonnes de label unifiées
+  - label_2_way_name
+  - label_3_way
+  - label_6_way
+  - label_6_way_name
+  - guid
+  - feed_title
+  - image_credit
+  - publisher_site
+
+# -----------------------------------------------------------------------------
+# 6. EXPORT
+# -----------------------------------------------------------------------------
+export:
+  base_name: publications              # -> publications.parquet / publications.csv
+  formats: [parquet, csv]              # parquet = référence ; csv = consultation (Excel)
+  csv_separator: ";"                   # point-virgule : ouverture directe dans Excel en français

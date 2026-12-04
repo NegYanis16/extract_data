@@ -1,0 +1,205 @@
+{
+  "run_id": "manuel__verification_monitoring",
+  "statut": "succes",
+  "date": "2026-12-04T12:43:31",
+  "debut": "2026-12-04T12:37:58+00:00",
+  "duree_run_s": 332.9,
+  "extraction": [
+    {
+      "source": "fakeddit",
+      "duree_s": 200.6,
+      "erreurs": 0,
+      "nouveaux": 1000,
+      "invalides": 0,
+      "recuperes": 1000,
+      "deja_connus": 0,
+      "statuts_images": {
+        "ok": 938,
+        "http_403": 1,
+        "http_404": 47,
+        "http_503": 1,
+        "image_supprimee": 11,
+        "erreur_reseau:ConnectionError": 2
+      }
+    },
+    {
+      "source": "factcheck",
+      "duree_s": 6.1,
+      "erreurs": 0,
+      "nouveaux": 0,
+      "invalides": 0,
+      "recuperes": 702,
+      "deja_connus": 702,
+      "statuts_images": {}
+    },
+    {
+      "source": "rss",
+      "duree_s": 0.4,
+      "erreurs": 0,
+      "nouveaux": 1,
+      "invalides": 0,
+      "recuperes": 87,
+      "deja_connus": 86,
+      "statuts_images": {
+        "ok": 1
+      }
+    }
+  ],
+  "transformation": {
+    "lecture": 8583,
+    "nettoyage": 8334,
+    "labels": 8334,
+    "images": 8334,
+    "colonnes": 8334
+  },
+  "lignes_brutes": 8583,
+  "controles_qualite": {
+    "total": 15,
+    "reussis": 15,
+    "avertissements": {}
+  },
+  "export": {
+    "rapport": "logs/transform_runs/transform_2026-12-04_12-43-27.json",
+    "fichiers": [
+      "data/processed/publications.parquet",
+      "data/processed/publications.csv"
+    ],
+    "publications": 8334
+  },
+  "chargement": {
+    "tables": {
+      "image": {
+        "inserees": 3134,
+        "mises_a_jour": 4491
+      },
+      "editeur": {
+        "inserees": 0,
+        "mises_a_jour": 11
+      },
+      "verdict": {
+        "inserees": 3218,
+        "mises_a_jour": 4849
+      },
+      "publication": {
+        "inserees": 3307,
+        "mises_a_jour": 5027
+      },
+      "verificateur": {
+        "inserees": 0,
+        "mises_a_jour": 11
+      },
+      "source_donnees": {
+        "inserees": 0,
+        "mises_a_jour": 3
+      }
+    },
+    "chargement_id": 27,
+    "lignes_par_table": {
+      "images": 7625,
+      "sources": 3,
+      "editeurs": 11,
+      "verdicts": 8067,
+      "publications": 8334,
+      "verificateurs": 11
+    }
+  },
+  "verification": {
+    "publications_attendues": 8334,
+    "publications_manquantes": 0,
+    "violations_regles": {},
+    "auteurs_non_chiffres": 0,
+    "publications_en_base": 8334,
+    "entrainement_multimodal": 6811,
+    "lignes_vue_dataset_entrainement": 6811
+  },
+  "ressources": {
+    "extraction.extraction_fakeddit": {
+      "cpu_s": 8.99,
+      "duree_s": 201.3,
+      "timeout_s": 3600.0,
+      "requetes_http": 1263,
+      "memoire_max_mo": 353.6,
+      "mo_telecharges": 107.25
+    },
+    "extraction.extraction_factcheck": {
+      "cpu_s": 0.76,
+      "duree_s": 6.72,
+      "timeout_s": 3600.0,
+      "requetes_http": 7,
+      "memoire_max_mo": 236.0,
+      "mo_telecharges": 0.0
+    },
+    "extraction.extraction_rss": {
+      "cpu_s": 0.88,
+      "duree_s": 0.89,
+      "timeout_s": 3600.0,
+      "requetes_http": 5,
+      "memoire_max_mo": 238.5,
+      "mo_telecharges": 0.04
+    },
+    "transformation.lecture": {
+      "cpu_s": 1.35,
+      "duree_s": 0.82,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 286.5,
+      "mo_telecharges": 0.0
+    },
+    "transformation.nettoyage": {
+      "cpu_s": 1.43,
+      "duree_s": 0.66,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 391.6,
+      "mo_telecharges": 0.0
+    },
+    "transformation.labels": {
+      "cpu_s": 1.37,
+      "duree_s": 0.61,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 363.1,
+      "mo_telecharges": 0.0
+    },
+    "transformation.images": {
+      "cpu_s": 5.69,
+      "duree_s": 108.89,
+      "timeout_s": 3600.0,
+      "requetes_http": 1117,
+      "memoire_max_mo": 365.8,
+      "mo_telecharges": 96.55
+    },
+    "transformation.colonnes": {
+      "cpu_s": 1.29,
+      "duree_s": 0.57,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 366.0,
+      "mo_telecharges": 0.0
+    },
+    "transformation.controles_qualite": {
+      "cpu_s": 2.14,
+      "duree_s": 8.14,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 351.4,
+      "mo_telecharges": 0.0
+    },
+    "chargement.export_fichiers": {
+      "cpu_s": 1.55,
+      "duree_s": 0.93,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 375.0,
+      "mo_telecharges": 0.0
+    },
+    "chargement.chargement_postgres": {
+      "cpu_s": 1.8,
+      "duree_s": 2.7,
+      "timeout_s": 1800.0,
+      "requetes_http": 0,
+      "memoire_max_mo": 399.3,
+      "mo_telecharges": 0.0
+    }
+  }
+}

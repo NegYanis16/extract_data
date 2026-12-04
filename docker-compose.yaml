@@ -1,0 +1,183 @@
+# =============================================================================
+# Environnement Airflow local du projet CheckIt.AI
+# -----------------------------------------------------------------------------
+# Inspiré du docker-compose officiel d'Apache Airflow 3, allégé pour un usage local :
+#   - LocalExecutor : les tâches s'exécutent dans le conteneur du scheduler
+#     (pas de Celery ni de Redis, inutiles sur une seule machine) ;
+#   - pas de triggerer : il ne sert qu'aux tâches « différées », non utilisées ici.
+#
+# Services :
+#   postgres-checkit      base du PROJET : publications, images, verdicts (cible de l'ETL)
+#   postgres-airflow      base INTERNE d'Airflow (état des DAG, historique des runs)
+#   airflow-init          initialisation unique : migration de la base + compte admin
+#   airflow-apiserver     interface web + API  ->  http://localhost:8080
+#   airflow-scheduler     planifie et exécute les tâches
+#   airflow-dag-processor lit les fichiers du dossier dags/
+#
+# Démarrage :  docker compose up -d --build      Arrêt :  docker compose down
+# Tous les secrets viennent du fichier .env (jamais versionné, voir .env.example).
+# =============================================================================
+
+x-airflow-common: &airflow-common
+  build: ./airflow
+  image: checkit-airflow:latest
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER}:${AIRFLOW_DB_PASSWORD}@postgres-airflow/airflow
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    # Authentification par identifiant / mot de passe (gestionnaire FAB), comptes stockés en base
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    # Fernet : chiffre les mots de passe des Connexions Airflow stockés dans la base interne
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    # Secret partagé par les composants pour signer les jetons d'authentification (JWT)
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API__SECRET_KEY: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"           # pas les dizaines de DAG d'exemple
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Secret du projet, transmis aux tâches d'extraction (lu par app/helpers/config.py)
+    GOOGLE_FACTCHECK_API_KEY: ${GOOGLE_FACTCHECK_API_KEY:-}
+    # Connexion Airflow « checkit_db » vers la base du projet, avec le rôle etl_writer.
+    # Déclarée par variable d'environnement (AIRFLOW_CONN_<ID>) : le mot de passe reste dans .env.
+    AIRFLOW_CONN_CHECKIT_DB: postgresql://etl_writer:${CHECKIT_ETL_PASSWORD}@postgres-checkit:5432/checkit
+    # Clé de chiffrement des données personnelles (pgcrypto) : connue d'Airflow, jamais de la base
+    CHECKIT_ENCRYPTION_KEY: ${CHECKIT_ENCRYPTION_KEY}
+  volumes:
+    - ./dags:/opt/airflow/dags                      # DAG du projet
+    - ./airflow/logs:/opt/airflow/logs              # journaux des tâches (visibles dans l'UI)
+    # Code et données du projet : PROJECT_ROOT = /opt/airflow/project dans les conteneurs
+    - ./app:/opt/airflow/project/app:ro             # lecture seule : Airflow n'a pas à modifier le code
+    - ./config:/opt/airflow/project/config:ro
+    - ./data:/opt/airflow/project/data
+    - ./logs:/opt/airflow/project/logs
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends-on
+    postgres-airflow:
+      condition: service_healthy
+    postgres-checkit:
+      condition: service_healthy
+
+services:
+  # ---------------------------------------------------------------------------
+  # Base de données du PROJET (cible du chargement ETL), distincte de celle d'Airflow :
+  # un incident sur l'une n'affecte pas l'autre, et les droits sont séparés.
+  # ---------------------------------------------------------------------------
+  postgres-checkit:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${CHECKIT_ADMIN_USER}           # superutilisateur : administration seulement
+      POSTGRES_PASSWORD: ${CHECKIT_ADMIN_PASSWORD}
+      POSTGRES_DB: checkit
+      # Authentification : toute connexion réseau exige un mot de passe vérifié en SCRAM-SHA-256
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      # Mots de passe des rôles applicatifs, lus par db/init/00_init_checkit.sh
+      CHECKIT_ETL_PASSWORD: ${CHECKIT_ETL_PASSWORD}
+      CHECKIT_ML_PASSWORD: ${CHECKIT_ML_PASSWORD}
+      CHECKIT_MONITORING_PASSWORD: ${CHECKIT_MONITORING_PASSWORD}
+    # Journalisation des connexions et des refus : trace de qui accède à la base (audit)
+    command: >
+      postgres
+      -c password_encryption=scram-sha-256
+      -c log_connections=on
+      -c log_disconnections=on
+    volumes:
+      - postgres-checkit-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro    # script d'initialisation (1er démarrage)
+      - ./db/sql:/checkit-sql:ro                    # schéma, vues, rôles, droits
+    ports:
+      # Publié sur la machine locale uniquement (outil SQL, tableau de bord de l'étape 5)
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${CHECKIT_ADMIN_USER}", "-d", "checkit"]
+      interval: 10s
+      retries: 5
+      start_period: 10s
+    restart: always
+
+  postgres-airflow:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${AIRFLOW_DB_USER}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-airflow-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${AIRFLOW_DB_USER}", "-d", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
+    # Volontairement AUCUN port publié : la base interne n'est joignable que par Airflow
+
+  airflow-init:
+    <<: *airflow-common
+    # Le point d'entrée de l'image officielle lit les variables _AIRFLOW_* ci-dessous :
+    # migration du schéma de la base interne puis création du compte administrateur.
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD}
+      # Compte en LECTURE SEULE (rôle Viewer) utilisé par le tableau de bord KPI (étape 6)
+      MONITORING_USER: ${AIRFLOW_MONITORING_USER}
+      MONITORING_PASSWORD: ${AIRFLOW_MONITORING_PASSWORD}
+    user: "0:0"   # root uniquement pour cette étape : création des dossiers montés
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs /opt/airflow/dags
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/project/data /opt/airflow/project/logs
+        /entrypoint airflow version
+        # Compte Viewer du tableau de bord : créé s'il n'existe pas encore (relance sans erreur)
+        airflow users list | grep -qw "$${MONITORING_USER}" || airflow users create --role Viewer \
+          --username "$${MONITORING_USER}" --password "$${MONITORING_PASSWORD}" \
+          --firstname Tableau --lastname Bord --email monitoring@checkit.local
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "127.0.0.1:8080:8080"   # publié sur la machine locale uniquement, pas sur le réseau
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/version"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8974/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  postgres-airflow-data:
+  postgres-checkit-data:

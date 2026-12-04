@@ -1,0 +1,29 @@
+# Droits du rôle monitoring_reader (tableau de bord) : lecture des vues kpi_* et de chargement, rien d'autre
+# Commande : psql -U monitoring_reader -d checkit (exécutée le 04/12/2026 14:29)
+
+>>> SELECT * FROM kpi_base
+ publications | exemples_entrainement | articles_inference | images_valides | violations_regles |  dernier_chargement_reussi   | taille_base_octets 
+--------------+-----------------------+--------------------+----------------+-------------------+------------------------------+--------------------
+         8334 |                  6811 |                267 |           7182 |                 0 | 2026-12-04 12:43:31.44241+00 |           29865651
+(1 row)
+
+
+>>> SELECT run_id, statut, nb_inserees, nb_mises_a_jour FROM chargement ORDER BY id
+                  run_id                  | statut | nb_inserees | nb_mises_a_jour 
+------------------------------------------+--------+-------------+-----------------
+ scheduled__2026-11-20T00:00:00+00:00     | succes |        3069 |               0
+ manuel__verification_idempotence         | succes |         962 |            3069
+ manual__2026-11-20T15:21:25.408909+00:00 | succes |         996 |            4031
+ manuel__verification_monitoring          | succes |        3307 |            5027
+(4 rows)
+
+
+>>> SELECT count(*) FROM publication
+ERROR:  permission denied for table publication
+
+>>> SELECT count(*) FROM dataset_entrainement
+ERROR:  permission denied for view dataset_entrainement
+
+>>> INSERT INTO chargement (run_id) VALUES ('test')
+ERROR:  permission denied for table chargement
+

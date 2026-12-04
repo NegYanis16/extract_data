@@ -1,0 +1,22 @@
+# Test des alertes du DAG checkit_etl (contexte Airflow simulé ; alertes écrites dans un dossier temporaire)
+# Exécuté dans le conteneur airflow-scheduler le 04/12/2026 14:29
+
+>>> 1. Tentative 1 en échec -> on_retry_callback (niveau attention)
+>>> 2. Tentative 3 en échec, définitif -> on_failure_callback (niveau alerte + bilan d'échec)
+>>> 3. Fin de run : bilan réel du 04/12 modifié avec 20 publications manquantes -> alerte de seuil
+ALERTE KPI : Publications non chargées : 20 publications (supérieur au seuil d'alerte 0 publications)
+
+--- logs/alertes/alertes.jsonl
+{"date": "2026-12-04T13:29:41+00:00", "niveau": "attention", "type": "nouvelle_tentative", "run_id": "test_callback", "tache": "chargement.chargement_postgres", "message": "chargement.chargement_postgres : RuntimeError : UniqueViolation: duplicate key value violates unique constraint \"publication_url_key\"", "details": {"tentative": 1}}
+{"date": "2026-12-04T13:29:41+00:00", "niveau": "alerte", "type": "echec_tache", "run_id": "test_callback", "tache": "chargement.chargement_postgres", "message": "chargement.chargement_postgres : RuntimeError : UniqueViolation: duplicate key value violates unique constraint \"publication_url_key\"", "details": {"tentative": 3}}
+{"date": "2026-12-04T13:29:41+00:00", "niveau": "alerte", "type": "seuil_kpi", "run_id": "manuel__verification_monitoring", "tache": null, "message": "Publications non chargées : 20 publications (supérieur au seuil d'alerte 0 publications)", "details": {"kpi": "publications_manquantes", "valeur": 20, "seuil": 0}}
+
+--- logs/etl_runs/echec_*.json
+{
+  "run_id": "test_callback",
+  "statut": "echec",
+  "date": "2026-12-04T13:29:41+00:00",
+  "tache_en_echec": "chargement.chargement_postgres",
+  "erreur": "chargement.chargement_postgres : RuntimeError : UniqueViolation: duplicate key value violates unique constraint \"publication_url_key\"",
+  "tentative": 3
+}

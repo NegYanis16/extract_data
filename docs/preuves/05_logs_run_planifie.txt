@@ -1,0 +1,125 @@
+# Logs Airflow du run scheduled__2026-11-20T000000+0000 (extrait lisible des fichiers JSON)
+
+===== extraction.extraction_fakeddit (attempt=1) =====
+13:32:48 info    extractor.fakeddit         Début de l'extraction
+13:32:48 info    extractor.fakeddit         multimodal_test_public.tsv : 58143 lignes éligibles (avec image, non extraites)
+13:32:48 info    extractor.fakeddit         Échantillon tiré : 1000 publications
+13:35:32 info    extractor.fakeddit         [fakeddit] récupérés=1000 | nouveaux=1000 | déjà connus=0 | invalides=0 | erreurs=0 | images: ok=928, http_404=53, image_supprimee=17, pas_une_image=2 | 164.0s
+13:35:32 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'source': 'fakeddit', 'recuperes': 1000, 'nouveaux': 1000, 'deja_connus': 0, 'invalides': 0, 'erreurs': 0, 'statuts_images': {'ok': 928, 'http_404': 53, 'image_supprimee': 17, 'pas_une_image': 2}, 'duree_s': 164.0}
+
+===== extraction.extraction_factcheck (attempt=1) =====
+13:32:48 info    extractor.factcheck        Début de l'extraction
+13:32:49 warning extractor.factcheck        factuel.afp.com refuse les robots (HTTP 403) : pas d'image pour ce site
+13:32:49 info    extractor.factcheck        factuel.afp.com (fr) : 100 vérifications
+13:34:10 info    extractor.factcheck        lemonde.fr (fr) : 100 vérifications
+13:34:12 warning extractor.factcheck        www.liberation.fr refuse les robots (HTTP 403) : pas d'image pour ce site
+13:34:12 info    extractor.factcheck        liberation.fr (fr) : 100 vérifications
+13:34:13 warning extractor.factcheck        factcheck.afp.com refuse les robots (HTTP 403) : pas d'image pour ce site
+13:34:13 info    extractor.factcheck        factcheck.afp.com (en) : 100 vérifications
+13:36:49 info    extractor.factcheck        politifact.com (en) : 100 vérifications
+13:37:13 info    extractor.factcheck        snopes.com (en) : 100 vérifications
+13:37:29 info    extractor.factcheck        fullfact.org (en) : 100 vérifications
+13:37:29 info    extractor.factcheck        [factcheck] récupérés=705 | nouveaux=280 | déjà connus=425 | invalides=0 | erreurs=0 | images: ok=157, page_http_403=69, og_image_absente=44, image_generique=11 | 281.9s
+13:37:29 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'source': 'factcheck', 'recuperes': 705, 'nouveaux': 280, 'deja_connus': 425, 'invalides': 0, 'erreurs': 0, 'statuts_images': {'page_http_403': 69, 'ok': 157, 'image_generique': 11, 'og_image_absente': 44}, 'duree_s': 281.9}
+
+===== extraction.extraction_rss (attempt=1) =====
+13:32:48 info    extractor.rss              Début de l'extraction
+13:32:48 info    extractor.rss              Flux lemonde : 16 articles
+13:33:03 info    extractor.rss              Flux franceinfo : 31 articles
+13:33:33 info    extractor.rss              Flux bbc : 36 articles
+13:34:08 info    extractor.rss              [rss] récupérés=83 | nouveaux=83 | déjà connus=0 | invalides=0 | erreurs=0 | images: ok=83 | 80.5s
+13:34:08 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'source': 'rss', 'recuperes': 83, 'nouveaux': 83, 'deja_connus': 0, 'invalides': 0, 'erreurs': 0, 'statuts_images': {'ok': 83}, 'duree_s': 80.5}
+
+===== transformation.lecture (attempt=1) =====
+13:37:31 info    transform.journal          [lecture] 3153 -> 3153 lignes
+13:37:31 info    transform.journal          [lecture]   fichiers : ['factcheck/2026-11-13.jsonl', 'factcheck/2026-11-20.jsonl', 'fakeddit/2026-11-13.jsonl', 'fakeddit/2026-11-20.jsonl', 'rss/2026-11-13.jsonl', 'rss/2026-11-20.jsonl']
+13:37:31 info    transform.journal          [controle_schema] 3153 -> 3153 lignes
+13:37:31 info    transform.journal          [aplatissement_extra] 3153 -> 3153 lignes
+13:37:31 info    transform.journal          [aplatissement_extra]   colonnes : 39
+13:37:31 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'lignes': 3153, 'journal': [{'nom': 'lecture', 'lignes_entree': 3153, 'lignes_sortie': 3153, 'suppressions': {}, 'details': {'fichiers': ['factcheck/2026-11-13.jsonl', 'factcheck/2026-11-20.jsonl', 'fakeddit/2026-11-13.jsonl', 'fakeddit/2026-11-20.jsonl', 'rss/2026-11-13.j…
+
+===== transformation.nettoyage (attempt=1) =====
+13:37:32 info    transform.journal          [nettoyage_textes] 3153 -> 3153 lignes
+13:37:32 info    transform.journal          [nettoyage_textes]   valeurs_modifiees : {'title': 209, 'text': 352, 'author': 0, 'claimant': 1}
+13:37:32 info    transform.journal          [titres_inexploitables] 3153 -> 3074 lignes | supprimées : titre_bouche_trou=79
+13:37:32 info    transform.journal          [normalisation_dates] 3074 -> 3074 lignes
+13:37:32 info    transform.journal          [normalisation_dates]   dates_completees_par_claim_date : 123
+13:37:32 info    transform.journal          [normalisation_dates]   dates_toujours_manquantes : 0
+13:37:32 info    transform.journal          [normalisation_sources] 3074 -> 3074 lignes
+13:37:32 info    transform.journal          [normalisation_sources]   sources : {'fakeddit': 1941, 'factcheck': 981, 'rss': 152}
+13:37:32 info    transform.journal          [normalisation_sources]   langues : {'en': 2567, 'fr': 507}
+13:37:32 info    transform.journal          [dedoublonnage_titres] 3074 -> 3069 lignes | supprimées : meme_affirmation_deja_verifiee=5
+13:37:32 info    transform.journal          [renommage_colonnes] 3069 -> 3069 lignes
+13:37:32 info    transform.journal          [renommage_colonnes]   colonnes_renommees : 19
+13:37:32 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'lignes': 3069, 'journal': [{'nom': 'nettoyage_textes', 'lignes_entree': 3153, 'lignes_sortie': 3153, 'suppressions': {}, 'details': {'valeurs_modifiees': {'title': 209, 'text': 352, 'author': 0, 'claimant': 1}}, 'duree_s': 0.02}, {'nom': 'titres_inexploitables', 'lignes_e…
+
+===== transformation.labels (attempt=1) =====
+13:37:33 info    transform.journal          [mapping_labels] 3069 -> 3069 lignes
+13:37:33 info    transform.journal          [mapping_labels]   classe_fine_par_source : {'factcheck': {'faux': 604, 'non_reconnu': 108, 'vrai': 80, 'incertain': 60, 'trompeur': 59, 'genere_ia': 38, 'contenu_manipule': 15, 'satire': 12}, 'fakeddit': {'vrai': 823, 'contenu_manipule': 505, 'trompeur': 395, 'satire': 128, 'fausse_connexion': 55, 'usurpation': 35}}
+13:37:33 info    transform.journal          [mapping_labels]   label_binaire : {'faux': 1846, 'vrai': 903}
+13:37:33 info    transform.journal          [mapping_labels]   usage : {'entrainement': 2749, 'exclu': 168, 'inference': 152}
+13:37:33 info    transform.journal          [mapping_labels]   couverture_regles_factcheck_pct : 88.9
+13:37:33 info    transform.journal          [mapping_labels]   verdicts_non_reconnus : 108
+13:37:33 info    transform.journal          [mapping_labels]   exemples_non_reconnus : ['Aucune preuve', "Ces lampadaires sont entreposés depuis près d'un an au moins à Saint-Cloud. L'en", 'Cette affirmation repose sur un document monté de toute pièce. Aucune (vraie) co', 'En réalité, selon le procureur de Papeete, le docteur retraité a été interpellé ', 'Le gouvernement slovaque dément formellement.']
+13:37:33 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'lignes': 3069, 'journal': [{'nom': 'mapping_labels', 'lignes_entree': 3069, 'lignes_sortie': 3069, 'suppressions': {}, 'details': {'classe_fine_par_source': {'factcheck': {'faux': 604, 'non_reconnu': 108, 'vrai': 80, 'incertain': 60, 'trompeur': 59, 'genere_ia': 38, 'cont…
+
+===== transformation.images (attempt=1) =====
+13:37:35 info    transform.images           Images : 2418 à traiter, 1290 déjà dans l'index, 1128 à télécharger
+13:39:14 info    transform.images           Images téléchargées : 100 / 1128
+13:40:10 info    transform.images           Images téléchargées : 200 / 1128
+13:40:21 info    transform.images           Images téléchargées : 300 / 1128
+13:40:32 info    transform.images           Images téléchargées : 400 / 1128
+13:40:42 info    transform.images           Images téléchargées : 500 / 1128
+13:40:53 info    transform.images           Images téléchargées : 600 / 1128
+13:41:05 info    transform.images           Images téléchargées : 700 / 1128
+13:41:17 info    transform.images           Images téléchargées : 800 / 1128
+13:41:29 info    transform.images           Images téléchargées : 900 / 1128
+13:41:41 info    transform.images           Images téléchargées : 1000 / 1128
+13:42:37 info    transform.images           Images téléchargées : 1100 / 1128
+13:43:05 info    transform.journal          [telechargement_images] 3069 -> 3069 lignes
+13:43:05 info    transform.journal          [telechargement_images]   telechargees_cette_execution : 1128
+13:43:05 info    transform.journal          [telechargement_images]   statuts_index : {'ok': 2418}
+13:43:05 info    transform.journal          [validation_images] 3069 -> 3069 lignes
+13:43:05 info    transform.journal          [validation_images]   images_valides : 2418
+13:43:05 info    transform.journal          [validation_images]   motifs_rejet : {'page_http_403': 369, 'http_404': 107, 'og_image_absente': 77, 'image_generique': 60, 'image_supprimee': 25, 'trop_petite': 6, 'pas_une_image': 4, 'erreur_reseau:ConnectionError': 1, 'http_429': 1, 'http_400': 1}
+13:43:05 info    transform.journal          [validation_images]   images_valides_par_source : {'factcheck': 470, 'fakeddit': 1796, 'rss': 152}
+13:43:05 info    transform.journal          [validation_images]   cle_de_partage : empreinte
+13:43:05 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'lignes': 3069, 'journal': [{'nom': 'telechargement_images', 'lignes_entree': 3069, 'lignes_sortie': 3069, 'suppressions': {}, 'details': {'telechargees_cette_execution': 1128, 'statuts_index': {'ok': 2418}}, 'duree_s': 331.42}, {'nom': 'validation_images', 'lignes_entree'…
+
+===== transformation.colonnes (attempt=1) =====
+13:43:07 info    transform.journal          [generation_colonnes] 3069 -> 3069 lignes
+13:43:07 info    transform.journal          [generation_colonnes]   colonnes_ajoutees : ['texte_modele', 'nb_mots_titre', 'nb_caracteres_titre', 'part_majuscules_titre', 'titre_court', 'annee_publication', 'ratio_image', 'est_multimodale', 'label_binaire_num', 'fiabilite_label']
+13:43:07 info    transform.journal          [generation_colonnes]   publications_multimodales : 2418
+13:43:07 info    transform.journal          [generation_colonnes]   entrainement_multimodal : 2179
+13:43:07 info    transform.journal          [generation_colonnes]   equilibre_entrainement_multimodal_pct : {'faux': 62.0, 'vrai': 38.0}
+13:43:07 info    transform.journal          [generation_colonnes]   titres_courts : 230
+13:43:07 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'lignes': 3069, 'journal': [{'nom': 'generation_colonnes', 'lignes_entree': 3069, 'lignes_sortie': 3069, 'suppressions': {}, 'details': {'colonnes_ajoutees': ['texte_modele', 'nb_mots_titre', 'nb_caracteres_titre', 'part_majuscules_titre', 'titre_court', 'annee_publication…
+
+===== transformation.controles_qualite (attempt=1) =====
+13:43:10 info    transform.journal          [controles_qualite] 3069 -> 3069 lignes
+13:43:10 info    transform.journal          [controles_qualite]   reussis : ['identifiants_uniques', 'titre_present', 'source_presente', 'label_binaire_autorise', 'classe_fine_autorisee', 'usage_autorise', 'usage_coherent_avec_label', 'label_numerique_coherent', 'rss_sans_label', 'multimodale_a_une_image_valide', 'langue_attendue', 'date_publication_presente', 'date_publication_pas_dans_le_futur', 'fichiers_images_existent']
+13:43:10 info    transform.journal          [controles_qualite]   echecs_bloquants : {}
+13:43:10 info    transform.journal          [controles_qualite]   avertissements : {}
+13:43:10 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'reussis': 14, 'total': 14, 'journal': [{'nom': 'controles_qualite', 'lignes_entree': 3069, 'lignes_sortie': 3069, 'suppressions': {}, 'details': {'reussis': ['identifiants_uniques', 'titre_present', 'source_presente', 'label_binaire_autorise', 'classe_fine_autorisee', 'us…
+
+===== chargement.export_fichiers (attempt=1) =====
+13:43:12 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'publications': 3069, 'fichiers': ['data/processed/publications.parquet', 'data/processed/publications.csv'], 'rapport': 'logs/transform_runs/transform_2026-11-20_13-43-12.json'}
+
+===== chargement.chargement_postgres (attempt=1) =====
+13:43:13 error   task                       Task failed with exception  -> AttributeError: 'Connection' object has no attribute 'encoding'
+
+===== chargement.chargement_postgres (attempt=2) =====
+13:45:14 error   task                       Task failed with exception  -> AttributeError: 'Connection' object has no attribute 'encoding'
+
+===== chargement.chargement_postgres (attempt=3) =====
+13:47:16 error   task                       Task failed with exception  -> AttributeError: 'Connection' object has no attribute 'encoding'
+
+===== chargement.verification_chargement (attempt=1) =====
+13:50:00 info    load.postgres              [verification] publications_attendues : 3069
+13:50:00 info    load.postgres              [verification] publications_manquantes : 0
+13:50:00 info    load.postgres              [verification] violations_regles : {}
+13:50:00 info    load.postgres              [verification] auteurs_non_chiffres : 0
+13:50:00 info    load.postgres              [verification] publications_en_base : 3069
+13:50:00 info    load.postgres              [verification] entrainement_multimodal : 2179
+13:50:00 info    load.postgres              [verification] lignes_vue_dataset_entrainement : 2179
+13:50:00 info    airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator Done. Returned value was: {'publications_attendues': 3069, 'publications_manquantes': 0, 'violations_regles': {}, 'auteurs_non_chiffres': 0, 'publications_en_base': 3069, 'entrainement_multimodal': 2179, 'lignes_vue_dataset_entrainement': 2179}

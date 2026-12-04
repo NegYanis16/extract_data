@@ -1,0 +1,31 @@
+# Résultat de db/verifie_securite.py (2026-11-20 15:01), base contenant les données chargées par le DAG
+Test                                                           Attendu   Obtenu    Résultat
+-----------------------------------------------------------------------------------------------
+Connexion avec un mauvais mot de passe refusée                 refusé    refusé    OK
+etl_writer insère une publication                              autorisé  autorisé  OK
+etl_writer chiffre une donnée (pgp_sym_encrypt)                autorisé  autorisé  OK
+etl_writer NE PEUT PAS déchiffrer (pgp_sym_decrypt)            refusé    refusé    OK
+    -> ERROR:  permission denied for function pgp_sym_decrypt
+etl_writer NE PEUT PAS supprimer (DELETE)                      refusé    refusé    OK
+    -> ERROR:  permission denied for table publication
+etl_writer NE PEUT PAS détruire une table (DROP)               refusé    refusé    OK
+    -> ERROR:  must be owner of table verdict
+etl_writer NE PEUT PAS créer de table                          refusé    refusé    OK
+    -> ERROR:  permission denied for schema checkit
+ml_reader lit la vue dataset_entrainement                      autorisé  autorisé  OK
+ml_reader NE PEUT PAS lire la table publication                refusé    refusé    OK
+    -> ERROR:  permission denied for table publication
+ml_reader NE PEUT PAS écrire                                   refusé    refusé    OK
+    -> ERROR:  permission denied for table editeur
+R4 : label binaire hors {vrai, faux} refusé                    refusé    refusé    OK
+    -> ERROR:  new row for relation "verdict" violates check constraint "label_coherent"
+R5 : classe fine inconnue refusée                              refusé    refusé    OK
+    -> ERROR:  new row for relation "verdict" violates check constraint "verdict_classe_fine_check"
+R7 : publication RSS destinée à l'entraînement refusée         refusé    refusé    OK
+    -> ERROR:  new row for relation "publication" violates check constraint "r7_rss_inference"
+R9 : image valide de 50 px refusée                             refusé    refusé    OK
+    -> ERROR:  new row for relation "image" violates check constraint "r9_image_valide"
+R1 : identifiant en double refusé                              refusé    refusé    OK
+    -> ERROR:  duplicate key value violates unique constraint "publication_pkey"
+-----------------------------------------------------------------------------------------------
+15/15 tests réussis

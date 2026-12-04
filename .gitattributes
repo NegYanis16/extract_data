@@ -1,0 +1,4 @@
+# Scripts exécutés dans les conteneurs Linux : fins de ligne Unix obligatoires
+# (un fichier .sh en CRLF fait échouer bash avec « $'\r': command not found »)
+*.sh text eol=lf
+*.sql text eol=lf

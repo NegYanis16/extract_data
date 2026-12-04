@@ -1,0 +1,136 @@
+# =============================================================================
+# Correspondance des labels : verdicts d'origine -> label vrai / faux
+# -----------------------------------------------------------------------------
+# Règles établies dans notebooks/03_exploration_transformation.ipynb (sections 2 et 3).
+# Modifier ce fichier suffit pour faire évoluer le mapping : aucun code à toucher.
+#
+# Trois colonnes sont produites pour chaque publication :
+#   verdict_original -> valeur telle que fournie par la source (traçabilité, jamais modifiée)
+#   classe_fine      -> étape intermédiaire : range les 248 verdicts différents dans quelques
+#                       catégories pour décider du vrai / faux (colonne informative ensuite :
+#                       analyse des erreurs, équilibre des données)
+#   label_binaire    -> "vrai" / "faux" : LA CIBLE DU MODÈLE.
+#                       Vide = publication conservée mais exclue de l'entraînement.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Classes fines et leur label binaire (null = pas de label binaire)
+# -----------------------------------------------------------------------------
+classes:
+  vrai:             { binaire: vrai, description: "Affirmation exacte" }
+  faux:             { binaire: faux, description: "Affirmation fausse" }
+  trompeur:         { binaire: faux, description: "Élément réel présenté de façon trompeuse (hors contexte, légende erronée)" }
+  contenu_manipule: { binaire: faux, description: "Image ou vidéo retouchée, montage" }
+  genere_ia:        { binaire: faux, description: "Contenu généré par intelligence artificielle" }
+  satire:           { binaire: faux, description: "Satire ou parodie présentée comme une information" }
+  usurpation:       { binaire: faux, description: "Contenu imitant une source réelle (faux compte, texte généré)" }
+  fausse_connexion: { binaire: faux, description: "Titre ou image sans rapport avec le contenu" }
+  incertain:        { binaire: null, description: "Partiellement vrai, nuancé ou invérifiable" }
+  non_reconnu:      { binaire: null, description: "Verdict qu'aucune règle ne permet de classer" }
+
+# -----------------------------------------------------------------------------
+# Source Fact Check : règles par mots-clés
+# - appliquées sur le verdict NORMALISÉ (minuscules, sans accents, apostrophes unifiées) ;
+# - testées DANS L'ORDRE : la première règle qui correspond l'emporte
+#   (ex. "Faux. Il s'agit d'un montage" -> contenu_manipule, et non faux) ;
+# - motifs = expressions régulières ; ^ = début du verdict ; \b = limite de mot.
+# Couverture mesurée en phase 0 : 88 % des 701 vérifications.
+# -----------------------------------------------------------------------------
+factcheck:
+  default_class: non_reconnu
+  rules:
+    - classe: genere_ia
+      motifs:
+        - "genere(e)? par (l')?ia"
+        - "ai[- ]generated"
+        - "generated (by|with) ai"
+        - "deepfake"
+
+    - classe: contenu_manipule
+      motifs: ["montage", "manipul", "doctored", "altered", "edited", "photoshop", "retouch", "truque"]
+
+    - classe: satire
+      motifs: ["satir", "parodi", "pastiche", "humoristique"]
+
+    # Avant "faux" : "Partiellement faux" doit être incertain, pas faux
+    - classe: incertain
+      motifs:
+        - "half true"
+        - "half flip"
+        - "mixture"
+        - "partiellement"
+        - "nuanc"
+        - "exagere"
+        - "exaggerat"
+        - "douteux"
+        - "unproven"
+        - "unsubstantiated"
+        - "infonde"
+        - "prudence"
+        - "plus complique"
+        - "it's complicated"
+        - "it depends"
+        - "needs context"
+        - "requires context"
+        - "oversimplification"
+        - "part of the story"
+        - "no proof"
+        - "incomplete"
+        - "not enough evidence"
+        - "unclear"
+
+    - classe: trompeur
+      motifs:
+        - "trompeur"
+        - "misleading"
+        - "miscaptioned"
+        - "incorrect attribution"
+        - "manque de contexte"
+        - "missing context"
+        - "out of context"
+        - "hors contexte"
+        - "sorti(e|es|s)? de (son|leur) contexte"
+
+    - classe: faux
+      motifs:
+        - "^(c'est )?faux\\b"
+        - "^false\\b"
+        - "^fake\\b"
+        - "pants on fire"
+        - "mostly false"
+        - "^incorrect"
+        - "n'existe pas"
+        - "isn't real"
+        - "aren't real"
+        - "not real"
+        - "not genuine"
+        - "scam"
+        - "arnaque"
+        - "escroquer"
+        - "invent"
+        - "fausse"
+        - "faux"
+
+    - classe: vrai
+      motifs: ["^true\\b", "^vrai\\b", "mostly true", "correct attribution", "^correct\\b", "^c'est vrai"]
+
+# -----------------------------------------------------------------------------
+# Source Fakeddit : correspondance directe des 6 classes du dataset
+# (signification des codes déduite en étape 2, phase 1 : croisement subreddit x label)
+# -----------------------------------------------------------------------------
+fakeddit:
+  field: label_6_way_name          # champ d'origine (dans extra)
+  mapping:
+    vrai: vrai
+    satire_parodie: satire
+    contenu_trompeur: trompeur
+    usurpation: usurpation
+    contenu_manipule: contenu_manipule
+    fausse_connexion: fausse_connexion
+
+# -----------------------------------------------------------------------------
+# Source RSS : aucun label (décision étape 3) -> usage "inference"
+# Un label ne se déduit jamais de la réputation d'un média.
+# -----------------------------------------------------------------------------
+rss:
+  classe_fine: null

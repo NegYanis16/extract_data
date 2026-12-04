@@ -1,0 +1,23 @@
+# --- Extraction ---
+requests>=2.32        # appels HTTP (API, pages, vérification des images)
+feedparser>=6.0       # lecture des flux RSS / Atom
+beautifulsoup4>=4.12  # parsing HTML (balise og:image)
+lxml>=5.0             # parseur HTML/XML rapide utilisé par BeautifulSoup
+
+# --- Données et images ---
+pandas>=2.2           # lecture des TSV Fakeddit par morceaux
+Pillow>=11.0          # vérification du format et des dimensions des images
+pyarrow>=15.0         # écriture / lecture du format Parquet (export de la transformation)
+
+# --- Configuration ---
+python-dotenv>=1.0    # chargement des secrets depuis .env
+PyYAML>=6.0           # lecture de config/config.yaml
+
+# --- Monitoring (étape 6) ---
+psycopg2-binary>=2.9  # lecture des vues kpi_* (rôle monitoring_reader)
+streamlit>=1.40       # tableau de bord des KPI
+plotly>=5.24          # graphiques interactifs du tableau de bord
+
+# --- Tests et notebook ---
+pytest>=8.0
+ipykernel>=6.29       # pour exécuter le notebook avec l'environnement .venv

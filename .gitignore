@@ -218,3 +218,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Projet CheckIt.AI ---
+# Données extraites et sources téléchargées (volumineuses, droits d'auteur)
+data/raw/*
+data/source/**/*
+!data/**/.gitkeep
+!data/source/fakeddit/
+# Sorties de la transformation (régénérables avec run_transformation.py)
+data/processed/
+data/images/
+# Fichiers échangés entre les tâches du DAG Airflow (supprimés en fin de run)
+data/interim/
+# Journaux d'exécution
+logs/*
+!logs/.gitkeep
+# Journaux des tâches Airflow (régénérés à chaque exécution du DAG)
+airflow/logs/
+.streamlit

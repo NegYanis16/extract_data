@@ -1,0 +1,251 @@
+# =============================================================================
+# KPI du pipeline ETL CheckIt.AI et seuils d'alerte (étape 6 : monitoring)
+# -----------------------------------------------------------------------------
+# Ce fichier est la SEULE définition des KPI. Il est lu par :
+#   - app/monitoring/        calcul des KPI et comparaison aux seuils ;
+#   - le tableau de bord     dashboard/tableau_de_bord_kpi.py (couleurs, textes) ;
+#   - le plan de monitoring  docs/06_plan_monitoring.md (reprend ces seuils).
+# Modifier un seuil ici le modifie partout : le tableau de bord et le plan ne peuvent pas diverger.
+#
+# Pour chaque KPI :
+#   libelle      nom compréhensible par un public non technique
+#   famille      precision | rapidite | cout (les 3 axes demandés)
+#   unite        unité affichée
+#   sens         "min" : la valeur doit rester AU-DESSUS du seuil (ex. % de données valides)
+#                "max" : la valeur doit rester EN DESSOUS du seuil (ex. durée, erreurs)
+#   attention    seuil orange : à surveiller, pas d'action immédiate
+#   alerte       seuil rouge  : action requise (une alerte est écrite dans logs/alertes/)
+#   Règle : un seuil est franchi quand la valeur le DÉPASSE strictement (sens max : valeur > seuil ;
+#   sens min : valeur < seuil). Ex. avec alerte: 0 en sens max, la 1re violation déclenche l'alerte.
+#   question     la question à laquelle le KPI répond (affichée dans le tableau de bord)
+#
+# Les seuils sont calibrés sur les runs réels du 20/11/2026 (valeur observée en commentaire).
+# =============================================================================
+
+kpi:
+  # ---------------------------------------------------------------------------
+  # PRÉCISION : les données produites sont-elles justes et utilisables ?
+  # ---------------------------------------------------------------------------
+  taux_entrees_valides:
+    libelle: Entrées valides
+    famille: precision
+    unite: "%"
+    sens: min
+    attention: 95
+    alerte: 90                 # observé : 97,1 % (5 027 publications gardées sur 5 179 lues)
+    question: Quelle part des données collectées arrive jusqu'au jeu de données final ?
+
+  taux_images_valides:
+    libelle: Images valides à la collecte
+    famille: precision
+    unite: "%"
+    sens: min
+    attention: 85
+    alerte: 70                 # observé : 93,7 % (Fakeddit), 100 % (RSS)
+    question: Quelle part des images trouvées est réellement téléchargeable et exploitable ?
+
+  controles_bloquants_en_echec:
+    libelle: Contrôles qualité bloquants en échec
+    famille: precision
+    unite: contrôles
+    sens: max
+    attention: 0
+    alerte: 0                  # observé : 0 sur 12 (un seul échec arrête le DAG avant le chargement)
+    question: Le jeu de données respecte-t-il toutes les règles obligatoires ?
+
+  controles_avertissements:
+    libelle: Avertissements qualité
+    famille: precision
+    unite: contrôles
+    sens: max
+    attention: 0
+    alerte: 1                  # 1 = attention, 2 ou plus = alerte ; observé : 0 sur 3 (langue, date absente, date future)
+    question: Des anomalies non bloquantes sont-elles apparues ?
+
+  violations_regles_base:
+    libelle: Règles de gestion violées en base
+    famille: precision
+    unite: lignes
+    sens: max
+    attention: 0
+    alerte: 0                  # observé : 0 (vue violations_regles, règles R6, R7, R8)
+    question: La base contient-elle des données incohérentes ?
+
+  publications_manquantes:
+    libelle: Publications non chargées
+    famille: precision
+    unite: publications
+    sens: max
+    attention: 0
+    alerte: 0                  # observé : 0
+    question: Tout ce qui a été transformé est-il bien arrivé dans la base ?
+
+  auteurs_non_chiffres:
+    libelle: Données personnelles en clair
+    famille: precision
+    unite: lignes
+    sens: max
+    attention: 0
+    alerte: 0                  # observé : 0 (exigence de sécurité : tout auteur doit être chiffré)
+    question: Les données personnelles sont-elles toutes protégées ?
+
+  part_entrainement_multimodal:
+    libelle: Exemples prêts pour l'entraînement
+    famille: precision
+    unite: "%"
+    sens: min
+    attention: 60
+    alerte: 50                 # observé : 76 % (texte + image valide + label)
+    question: Quelle part du jeu de données sert réellement à entraîner le détecteur ?
+
+  part_label_faux:
+    libelle: Part des exemples « faux »
+    famille: precision
+    unite: "%"
+    sens: max
+    attention: 70
+    alerte: 80                 # observé : 64,5 % ; au-delà, le modèle apprendrait surtout « tout est faux »
+    question: Le jeu d'entraînement reste-t-il équilibré entre vrai et faux ?
+
+  # ---------------------------------------------------------------------------
+  # RAPIDITÉ : le pipeline tient-il ses délais ?
+  # ---------------------------------------------------------------------------
+  duree_run_min:
+    libelle: Durée d'un run complet
+    famille: rapidite
+    unite: min
+    sens: max
+    attention: 30
+    alerte: 60                 # observé : 5 à 10 min ; garde-fou du DAG : dagrun_timeout = 3 h
+    question: Combien de temps faut-il pour produire les données du jour ?
+
+  part_timeout_tache:
+    libelle: Tâche la plus proche de sa limite de temps
+    famille: rapidite
+    unite: "%"
+    sens: max
+    attention: 50
+    alerte: 80                 # durée / execution_timeout ; observé : ~5 % (extraction Fakeddit : 3 min sur 60 min autorisées)
+    question: Une tâche risque-t-elle d'être interrompue parce qu'elle dépasse son temps maximal ?
+
+  fraicheur_h:
+    libelle: Âge des dernières données chargées
+    famille: rapidite
+    unite: h
+    sens: max
+    attention: 26
+    alerte: 48                 # run quotidien (@daily) : au-delà de 26 h, un run a été manqué
+    question: Les données en base sont-elles à jour ?
+
+  taux_succes_runs:
+    libelle: Runs réussis (7 derniers jours)
+    famille: rapidite
+    unite: "%"
+    sens: min
+    attention: 90
+    alerte: 75
+    question: Le pipeline fonctionne-t-il de manière fiable ?
+
+  nouvelles_tentatives:
+    libelle: Nouvelles tentatives (dernier run)
+    famille: rapidite
+    unite: tentatives
+    sens: max
+    attention: 0
+    alerte: 3                  # 1 à 3 = attention, 4 ou plus = alerte (chaque tâche a droit à 2 nouvelles tentatives)
+    question: Le pipeline a-t-il dû réessayer des tâches (réseau ou API instables) ?
+
+  # ---------------------------------------------------------------------------
+  # COÛT : quelles ressources le pipeline consomme-t-il ?
+  # ---------------------------------------------------------------------------
+  cpu_run_min:
+    libelle: Temps de calcul (CPU) d'un run
+    famille: cout
+    unite: min CPU
+    sens: max
+    attention: 15
+    alerte: 30
+    question: Combien de calcul le pipeline consomme-t-il à chaque exécution ?
+
+  memoire_max_mo:
+    libelle: Mémoire maximale d'une tâche
+    famille: cout
+    unite: Mo
+    sens: max
+    attention: 1024
+    alerte: 2048               # la tâche la plus gourmande doit tenir dans un petit serveur (2 Go)
+    question: Le pipeline peut-il tourner sur une petite machine ?
+
+  requetes_http_run:
+    libelle: Requêtes HTTP envoyées par run
+    famille: cout
+    unite: requêtes
+    sens: max
+    attention: 5000
+    alerte: 10000              # politesse envers les sites sources et quota de l'API Fact Check
+    question: Le pipeline sollicite-t-il raisonnablement les sites et API externes ?
+
+  volume_telecharge_mo:
+    libelle: Volume téléchargé par run
+    famille: cout
+    unite: Mo
+    sens: max
+    attention: 500
+    alerte: 1000
+    question: Quelle bande passante le pipeline consomme-t-il ?
+
+  stockage_total_go:
+    libelle: Espace disque occupé
+    famille: cout
+    unite: Go
+    sens: max
+    attention: 5
+    alerte: 10                 # observé : ~0,7 Go (dont 0,53 Go d'images)
+    question: Combien d'espace les données occupent-elles, et faut-il prévoir plus de disque ?
+
+  cout_estime_mois_eur:
+    libelle: Coût mensuel estimé (équivalent cloud)
+    famille: cout
+    unite: €/mois
+    sens: max
+    attention: 10
+    alerte: 25
+    question: Combien coûterait ce pipeline s'il tournait sur un serveur cloud ?
+
+# -----------------------------------------------------------------------------
+# Hypothèses de l'estimation du coût (€) : ordres de grandeur de tarifs cloud publics
+# « à la demande » (machine virtuelle et stockage bloc), à ajuster selon le fournisseur.
+# Le coût est une ESTIMATION pour comparer les runs entre eux, pas une facture.
+# -----------------------------------------------------------------------------
+cout:
+  eur_par_heure_cpu: 0.04          # 1 vCPU pendant 1 heure
+  eur_par_go_ram_heure: 0.005      # 1 Go de mémoire pendant 1 heure
+  eur_par_go_stockage_mois: 0.10   # disque SSD, par Go et par mois
+  eur_par_go_sortant: 0.0          # le trafic ENTRANT (téléchargements) est gratuit chez les grands fournisseurs
+  runs_par_mois: 30                # @daily
+
+# -----------------------------------------------------------------------------
+# Fenêtre d'analyse et emplacements
+# -----------------------------------------------------------------------------
+fenetre_jours: 7                   # taux de succès calculé sur les 7 derniers jours
+delai_rappel_h: 24                 # une même alerte de seuil n'est pas réécrite avant 24 h (anti-spam)
+chemins:                           # relatifs à la racine du projet
+  bilans_etl: logs/etl_runs        # etl_*.json (run réussi) et echec_*.json (tâche en échec)
+  rapports_transformation: logs/transform_runs
+  alertes: logs/alertes            # journal des alertes (JSON Lines, 1 alerte par ligne)
+  stockage: [data/raw, data/processed, data/images]
+
+# -----------------------------------------------------------------------------
+# Accès du tableau de bord (lecture seule). Les mots de passe viennent du .env :
+#   CHECKIT_MONITORING_PASSWORD (rôle PostgreSQL monitoring_reader)
+#   AIRFLOW_MONITORING_USER / AIRFLOW_MONITORING_PASSWORD (compte Airflow de rôle Viewer)
+# -----------------------------------------------------------------------------
+airflow:
+  url: http://localhost:8080
+  dag_id: checkit_etl
+  nb_runs_max: 100                 # historique lu par l'API
+base:
+  hote: 127.0.0.1
+  port: 5433
+  nom: checkit
+  utilisateur: monitoring_reader
